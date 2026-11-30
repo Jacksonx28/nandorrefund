@@ -28,12 +28,36 @@ async function connect() {
     try { await window.ethereum.request({ method: "wallet_switchEthereumChain", params: [{ chainId: "0xc4" }] }); }
     catch (e) { await window.ethereum.request({ method: "wallet_addEthereumChain", params: [{ chainId: "0xc4", chainName: "X Layer", rpcUrls: [RPC], nativeCurrency: { name: "OKB", symbol: "OKB", decimals: 18 }, blockExplorerUrls: ["https://www.oklink.com/xlayer"] }] }); }
   }
+  await adopt(provider);
+  return account;
+}
+
+async function adopt(provider) {
   signer = await provider.getSigner();
   account = await signer.getAddress();
   writer = new ethers.Contract(ESCROW, ABI, signer);
   setWalletUI();
   renderJobs();
-  return account;
+}
+
+// Silent reconnect: if this site is already authorised in the wallet, a
+// refresh restores the connection with no click and no popup. Rabby keeps
+// the authorisation, the page just has to ask quietly (eth_accounts).
+async function eagerConnect() {
+  if (!window.ethereum) return;
+  try {
+    const provider = new ethers.BrowserProvider(window.ethereum);
+    const accs = await provider.send("eth_accounts", []);
+    if (accs && accs.length) await adopt(provider);
+  } catch (e) { /* stay disconnected; the button still works */ }
+}
+
+// Switching accounts inside Rabby updates the page by itself.
+if (window.ethereum && window.ethereum.on) {
+  window.ethereum.on("accountsChanged", async accs => {
+    if (accs && accs.length) { try { await adopt(new ethers.BrowserProvider(window.ethereum)); } catch (e) {} }
+    else { signer = null; writer = null; account = null; setWalletUI(); renderJobs(); }
+  });
 }
 
 $("connect").onclick = async () => { try { await connect(); } catch (e) { $("create-status").textContent = "Connect failed: " + (e.shortMessage || e.message); } };
@@ -144,3 +168,4 @@ function wireCard(id, j) {
 
 setWalletUI();
 renderJobs();
+eagerConnect();
