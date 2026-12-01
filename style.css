@@ -2092,3 +2092,10 @@ body, body > nav, .card, .panel, .settlement, .outcome-console, .outcome-choice,
   .pin .toggle { margin-top: 9px; }
   .lamp { width: 58px; height: 58px; font-size: 24px; }
 }
+
+/* Mobile outcome selector fix (1 Dec 2026): one-line tabs, link on its own row */
+@media(max-width:800px) {
+  .outcome-options { align-items:stretch }
+  .outcome-choice { flex:1 1 0; min-width:0; white-space:nowrap }
+  .outcome-options .text-link { flex:0 0 100%; margin:12px 6px 2px }
+}
